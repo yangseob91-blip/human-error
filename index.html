@@ -35,7 +35,7 @@ button{cursor:pointer}button:hover{border-color:var(--ink)}
 <button id="cp" type="button">캡처용 화면</button><button id="add" type="button" class="ed">일정 추가</button><button id="eb" type="button" class="vo">편집하기</button><button id="xo" type="button" class="ed">편집 끝</button></div>
 <div class="hd"><div><p id="sb"></p><h1 id="ti">휴먼 에러 스케줄</h1></div><div class="dd"><div>셋업<b id="d1"></b></div><div>공연<b id="d2"></b></div></div></div>
 <style>
-.sc{overflow-x:auto}.bd{min-width:860px}.bd.m{min-width:1240px}
+.sc{overflow-x:auto;overscroll-behavior-x:contain}.bd.w{width:calc(var(--nw) + 56*var(--dw));min-width:0}.w .r{grid-template-columns:var(--nw) minmax(0,1fr)}.w .ce div.sun{border-left:2px solid var(--ln)}.w .b>span{position:sticky;left:calc(var(--nw) + 10px)}.w .dh .tk div{overflow:visible}@media(max-width:640px){.w .dh .tk b{font-size:21px}.w .dh .tk div{padding:6px 5px}.w .b{padding:0 6px;font-size:14px}.w .nm b{font-size:16px}.w .nm span{font-size:13px}}.pan,.pan *{cursor:grabbing!important;user-select:none}.bd{min-width:860px}.bd.m{min-width:1240px}
 .r{display:grid;grid-template-columns:150px minmax(0,1fr);border-bottom:1px solid var(--ln)}
 .m .r{grid-template-columns:104px minmax(0,1fr)}
 .nm{position:sticky;left:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:6px 8px;border:0;border-radius:0;text-align:left;min-height:0}
@@ -66,6 +66,7 @@ button{cursor:pointer}button:hover{border-color:var(--ink)}
 <div class="sc"><div id="bd" class="bd"></div></div>
 <div id="lg"></div>
 <p class="tip ed">빈 날짜를 누르거나 쭉 끌면 새 일정이 생겨요. 막대는 끌어서 옮기고, 양 끝을 당겨 늘리고, 누르면 고칠 수 있어요. 휴대폰에서는 눌러서 고치세요. 고치면 바로 모두에게 보여요.</p>
+<p class="tip vo">옆으로 밀면 다음 주로 이어져요. 일정을 고치려면 위의 ‘편집하기’를 누르세요.</p>
 <button id="bk" type="button" hidden>편집 화면으로 돌아가기</button>
 <style>
 dialog{border:0;border-top:8px solid var(--ink);border-radius:0 0 10px 10px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));padding:20px;max-height:92vh;overflow:auto}dialog::backdrop{background:#0009}
@@ -111,14 +112,19 @@ its.sort((p,r)=>p.a-r.a||r.z-p.z);const ends=[];its.forEach(i=>{let k=ends.findI
 const bar=(i,x,y,label,out,rs)=>{const c=PT[i.t.p]||PT['제작'];return`<button type="button" class="b ${i.t.p==='불가'?'n':i.t.k?'k':''} ${out?'o':''}" data-id="${esc(i.id)}" data-r="${rs}" style="--c:${c[0]};--f:${c[1]};grid-row:${i.k+1};grid-column:${x+1}/${y+2}"><span>${esc(label)}</span>${rs?`${i.L?'<em class="l"></em>':''}${i.E?'<em class="e"></em>':''}`:''}</button>`};
 function track(list,a,n,m,p){const its=lanes(list,a,n,m);let c='';for(let x=0;x<n;x++)c+=`<div class="${cls(a+x)}" data-d="${a+x}"></div>`;
 return`<div class="tk" data-p="${p}" style="--n:${n}"><div class="ce">${c}</div><div class="bs" style="--n:${n}">${its.map(i=>i.ds?i.ds.map((x,j)=>bar(i,x,x,m?(j?'':`${i.t.t} (${DN[i.t.w]})`):i.t.t,m,0)).join(''):bar(i,i.a,i.y,i.t.t,i.out,1)).join('')}</div></div>`}
+const sc=document.querySelector('.sc');let dw=150;
+const head=()=>{const a=B0+7*wk,e=a+6;$('sb').textContent=`휴먼 에러 주간 스케줄 · ${wk+1}주차`;$('ti').textContent=`${M(a)}월 ${DY(a)}일 – ${M(e)!==M(a)?M(e)+'월 ':''}${DY(e)}일`;$('pv').disabled=wk===0;$('nx').disabled=wk===7};
+const go=(w,now)=>{wk=Math.max(0,Math.min(7,w));head();sc.scrollTo({left:wk*7*dw,behavior:now||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
+const fit=()=>{const n=sc.clientWidth<600?92:150;dw=Math.max(n<150?98:112,(sc.clientWidth-n)/7);sc.style.setProperty('--nw',n+'px');sc.style.setProperty('--dw',dw+'px');if(view==='w')go(wk,1)};
+sc.addEventListener('scroll',()=>{if(view!=='w')return;const w=Math.max(0,Math.min(7,Math.round(sc.scrollLeft/(7*dw))));if(w!==wk){wk=w;head()}},{passive:true});addEventListener('resize',fit);
 function draw(){const L=Object.entries(tasks).filter(([,t])=>(!only||t.k)&&(sel<0||t.o.includes(sel))),bd=$('bd');
 $('vw').setAttribute('aria-pressed',view==='w');$('vm').setAttribute('aria-pressed',view==='m');$('pv').hidden=$('nx').hidden=view!=='w';$('pv').disabled=wk===0;$('nx').disabled=wk===7;$('ok').setAttribute('aria-pressed',only);$('wh').innerHTML='<option value="-1">모두 보기</option>'+ppl.map(([n],k)=>`<option value="${k}" ${k===sel?'selected':''}>${esc(n)}</option>`).join('');
 [['d1','2027-02-04'],['d2','2027-02-05']].forEach(([i,s])=>{const x=D(s)-TD;$(i).textContent=x>0?'D-'+x:x?'D+'+-x:'D-DAY'});
-bd.className='bd '+(view==='m'?'m':'');let h='';
-if(view==='w'){const a=B0+7*wk,e=a+6;$('sb').textContent=`휴먼 에러 주간 스케줄 · ${wk+1}주차`;$('ti').textContent=`${M(a)}월 ${DY(a)}일 – ${M(e)!==M(a)?M(e)+'월 ':''}${DY(e)}일`;
-h=`<div class="r dh"><div class="nm"></div><div class="tk" style="--n:7">${[0,1,2,3,4,5,6].map(x=>`<div class="${tc(a+x)} ${a+x===TD?'td':''}"><b>${DY(a+x)}</b> ${DN[x]} <small>${HOL[I(a+x)]||''}</small></div>`).join('')}</div></div>`;
+bd.className='bd '+view;let h='';
+if(view==='w'){const a=B0,e=a+55;head();
+h=`<div class="r dh"><div class="nm"></div><div class="tk" style="--n:56">${[...Array(56)].map((_,x)=>`<div class="${tc(a+x)} ${a+x===TD?'td':''}"><b>${x%7&&DY(a+x)>1?'':M(a+x)+'/'}${DY(a+x)}</b> ${DN[x%7]} <small>${HOL[I(a+x)]||''}</small></div>`).join('')}</div></div>`;
 ppl.forEach(([n,r],k)=>{if(sel>=0&&k!==sel)return;if(sel<0&&(k===0||k===4))h+=`<div class="gp"><span>${k?'배우':'제작'}</span></div>`;const mine=L.filter(([,t])=>(t.o||[]).includes(k));let cf=0;for(let x=a;x<=e;x++)if(mine.some(([,t])=>t.p==='불가'&&hits(t,x))&&mine.some(([,t])=>t.p!=='불가'&&hits(t,x)))cf++;
-h+=`<div class="r"><button type="button" class="nm" data-w="${k}"><b>${esc(n)}</b><span>${esc(r)}</span>${cf?`<i>불가와 겹침 ${cf}일</i>`:''}</button>${track(mine,a,7,0,k)}</div>`})}
+h+=`<div class="r"><button type="button" class="nm" data-w="${k}"><b>${esc(n)}</b><span>${esc(r)}</span>${cf?`<i>불가와 겹침 ${cf}일</i>`:''}</button>${track(mine,a,56,0,k)}</div>`})}
 else{$('sb').textContent='휴먼 에러 전체 스케줄 · 8주';$('ti').textContent='12월 20일 – 2월 13일';
 h=`<div class="r dh wh"><div class="nm"></div><div class="tk" style="--n:8">${[0,1,2,3,4,5,6,7].map(x=>`<div><b>${M(B0+7*x)}/${DY(B0+7*x)}</b> ${x+1}주차</div>`).join('')}</div></div><div class="r dh"><div class="nm"></div><div class="tk" style="--n:56">${[...Array(56)].map((_,x)=>`<div class="${tc(B0+x)} ${B0+x===TD?'td':''}">${DY(B0+x)}</div>`).join('')}</div></div>`;
 ['대본','무대','조명','연습','홍보','제작','공연'].forEach(p=>h+=`<div class="r"><div class="nm"><b>${p}</b></div>${track(L.filter(([,t])=>t.p===p),B0,56,1,p)}</div>`);
@@ -133,7 +139,7 @@ const fresh=(s,e,p)=>({t:'',s:I(s),e:I(e),p:typeof p==='string'&&PT[p]?p:String(
 $('fm').addEventListener('submit',ev=>{ev.preventDefault();const v=read();if(v.p==='불가'&&!v.t)v.t='불가';const er=!v.t?'할 일을 적어 주세요.':!v.s?'시작일을 골라 주세요.':v.e<v.s?'종료일이 시작일보다 빨라요.':!v.o.length?'담당자를 한 명 이상 골라 주세요.':'';if(er){$('er').textContent=er;return}$('dg').close();put(cur||'t'+Date.now().toString(36),v)});
 $('no').onclick=()=>$('dg').close();$('del').onclick=()=>{$('dg').close();put(cur,null)};
 $('add').onclick=()=>{const s=view==='w'?B0+7*wk:Math.max(TD,B0);open(null,fresh(s,s,''))};
-$('vw').onclick=()=>{view='w';draw()};$('vm').onclick=()=>{view='m';draw()};$('pv').onclick=()=>{wk--;draw()};$('nx').onclick=()=>{wk++;draw()};$('ok').onclick=()=>{only=!only;draw()};$('wh').onchange=()=>{sel=+$('wh').value;draw()};
+$('vw').onclick=()=>{view='w';draw();go(wk,1)};$('vm').onclick=()=>{view='m';draw()};$('pv').onclick=()=>go(wk-1);$('nx').onclick=()=>go(wk+1);$('ok').onclick=()=>{only=!only;draw()};$('wh').onchange=()=>{sel=+$('wh').value;draw()};
 const cap=v=>{document.body.classList.toggle('cap',v);$('bk').hidden=!v};$('cp').onclick=()=>cap(true);$('bk').onclick=()=>cap(false);
 let g=null,skip=false;const bd=$('bd');
 bd.addEventListener('pointerdown',ev=>{if(!ed||ev.pointerType!=='mouse'||ev.button)return;const b=ev.target.closest('.b'),c=ev.target.closest('.ce div'),tk=ev.target.closest('.tk');if(!tk)return;
@@ -144,7 +150,10 @@ const a=Math.max(1,g.c+(g.m==='e'?0:g.d)),z=Math.max(a+1,g.z+(g.m==='l'?0:g.d));
 else{const r=g.tk.getBoundingClientRect(),cs=[...g.tk.querySelectorAll('.ce div')],i=Math.max(0,Math.min(cs.length-1,Math.floor((ev.clientX-r.left)/r.width*cs.length)));g.z=+cs[i].dataset.d;const lo=Math.min(g.a,g.z),hi=Math.max(g.a,g.z);cs.forEach(c=>c.classList.toggle('x',+c.dataset.d>=lo&&+c.dataset.d<=hi))}});
 addEventListener('pointerup',()=>{if(!g)return;const h=g;g=null;if(h.b){if(!h.d)return;skip=true;setTimeout(()=>skip=false,0);const id=h.b.dataset.id,t={...tasks[id]};if(h.m!=='e')t.s=I(D(t.s)+h.d);if(h.m!=='l')t.e=I(D(t.e)+h.d);put(id,t)}
 else{skip=true;setTimeout(()=>skip=false,0);draw();open(null,fresh(Math.min(h.a,h.z),Math.max(h.a,h.z),h.tk.dataset.p))}});
-bd.addEventListener('click',ev=>{if(!ed||skip)return;const b=ev.target.closest('.b'),n=ev.target.closest('.nm[data-w]'),c=ev.target.closest('.ce div');
+let pan=null;sc.addEventListener('pointerdown',ev=>{if(!ed&&ev.pointerType==='mouse'&&!ev.button){ev.preventDefault();pan={x:ev.clientX,l:sc.scrollLeft}}});
+addEventListener('pointermove',ev=>{if(pan){sc.scrollLeft=pan.l-(ev.clientX-pan.x);if(Math.abs(ev.clientX-pan.x)>4){pan.m=1;sc.classList.add('pan')}}});
+addEventListener('pointerup',()=>{if(pan?.m){skip=true;setTimeout(()=>skip=false,0)}pan=null;sc.classList.remove('pan')});
+bd.addEventListener('click',ev=>{if(skip)return;if(!ed){if(ev.target.closest('.b')){say('고치려면 편집하기를 누르세요');$('eb').focus()}return}const b=ev.target.closest('.b'),n=ev.target.closest('.nm[data-w]'),c=ev.target.closest('.ce div');
 if(b)open(b.dataset.id,tasks[b.dataset.id]);else if(n){who=+n.dataset.w;$('pn').value=ppl[who][0];$('pr').value=ppl[who][1];$('pg').showModal()}else if(c)open(null,fresh(+c.dataset.d,+c.dataset.d,c.closest('.tk').dataset.p))});
 $('px').onclick=()=>$('pg').close();
 $('pf').addEventListener('submit',ev=>{ev.preventDefault();if(!$('pn').value.trim())return;ppl[who]=[$('pn').value.trim(),$('pr').value.trim()];$('pg').close();keep()});
@@ -159,5 +168,5 @@ $('eb').onclick=async()=>{say('확인 중');let sv='';try{sv=localStorage.getIte
 $('lf').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('lw').value;$('le').textContent='확인 중';try{const x=await api('rpc/'+(claim?'sched_claim':'sched_login'),{p_pw:v});if(x!=='ok'){$('le').textContent=WHY[x]||'다시 시도해 주세요.';return}pw=v;try{localStorage.setItem('he-pw',v)}catch{}$('lg2').close();edit(true);say('편집 중')}catch{$('le').textContent='연결이 안 돼요.'}});
 $('lx').onclick=()=>$('lg2').close();$('xo').onclick=()=>{edit(false);load()};
 try{const c=JSON.parse(localStorage.getItem('he-last'));if(c){tasks=c.tasks;ppl=c.ppl}}catch{}
-draw();load();setInterval(()=>{if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+draw();fit();load();setInterval(()=>{if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }</script></body></html>
