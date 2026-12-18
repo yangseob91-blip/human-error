@@ -66,7 +66,7 @@ button{cursor:pointer}button:hover{border-color:var(--ink)}
 <div class="sc"><div id="bd" class="bd"></div></div>
 <div id="lg"></div>
 <p class="tip ed">빈 날짜를 누르거나 쭉 끌면 새 일정이 생겨요. 막대는 끌어서 옮기고, 양 끝을 당겨 늘리고, 누르면 고칠 수 있어요. 휴대폰에서는 눌러서 고치세요. 고치면 바로 모두에게 보여요.</p>
-<p class="tip vo">옆으로 밀면 다음 주로 이어져요. 일정을 고치려면 위의 ‘편집하기’를 누르세요.</p>
+<p class="tip vo">옆으로 밀면 다음 주로 이어져요. 일정을 고치려면 위의 ‘편집하기’를 누르세요. 하루 종일 불가인 날은 그 사람 줄에 다른 일정이 안 보여요.</p>
 <button id="bk" type="button" hidden>편집 화면으로 돌아가기</button>
 <style>
 dialog{border:0;border-top:8px solid var(--ink);border-radius:0 0 10px 10px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));padding:20px;max-height:92vh;overflow:auto}dialog::backdrop{background:#0009}
@@ -103,11 +103,13 @@ const send=(fn,b)=>{draw();busy++;say('저장 중');q=q.then(()=>api('rpc/'+fn,{
 const put=(id,v)=>{if(v)tasks[id]=v;else delete tasks[id];send('sched_save',{p_id:id,p_data:v})},keep=()=>send('sched_save_people',{p_list:ppl});
 const hits=(t,n)=>n>=D(t.s)&&n<=D(t.e)&&(t.w===''||+t.w===W(n));
 const cls=n=>(HOL[I(n)]||W(n)===0?'h':W(n)===6?'s':'')+(n===TD?' t':'')+(W(n)===0?' sun':''),tc=n=>HOL[I(n)]||W(n)===0?'red':W(n)===6?'blu':'';
-function lanes(list,a,n,m,p){ // 막대 겹치지 않게 줄 나누기
-const its=[];list.forEach(([id,t])=>{const s=D(t.s),e=D(t.e);if(e<a||s>=a+n)return;
-if(t.w!==''){const ds=[];for(let x=Math.max(s,a);x<=Math.min(e,a+n-1);x++)if(+t.w===W(x)&&!(t.x||[]).includes(p+':'+I(x)))ds.push(x-a);if(!ds.length)return;
+const full=t=>t.p==='불가'&&!/\d\s*시/.test(t.t);
+const blk=k=>{const S=new Set();if(!/^\d$/.test(String(k)))return S;Object.values(tasks).forEach(t=>{if(full(t)&&t.o.includes(+k))for(let x=D(t.s);x<=D(t.e);x++)if(t.w===''||+t.w===W(x))S.add(x)});return S};
+function lanes(list,a,n,m,p){ // 막대 겹치지 않게 줄 나누기, 하루 종일 불가인 날은 빼기
+const B=blk(p),its=[];list.forEach(([id,t])=>{const s=D(t.s),e=D(t.e);if(e<a||s>=a+n)return;
+if(t.w!==''){const ds=[];for(let x=Math.max(s,a);x<=Math.min(e,a+n-1);x++)if(+t.w===W(x)&&!(t.x||[]).includes(p+':'+I(x))&&!(t.p!=='불가'&&B.has(x)))ds.push(x-a);if(!ds.length)return;
 if(m)its.push({id,t,a:ds[0],z:ds.at(-1)+6,ds});else ds.forEach(x=>its.push({id,t,a:x,z:x,ds:[x]}))}
-else{const x=Math.max(s-a,0),y=Math.min(e-a,n-1),w=y-x+1,need=m?Math.ceil((t.t.length*13+16)/20):0;its.push({id,t,a:x,y,out:m&&need>w,z:m&&need>w?y+need:y,L:s>=a,E:e<a+n})}});
+else{const x0=Math.max(s-a,0),y0=Math.min(e-a,n-1);let st=null;for(let d=x0;d<=y0;d++){const bk=t.p!=='불가'&&B.has(a+d);if(!bk&&st===null)st=d;if(st!==null&&(bk||d===y0)){const x=st,y=bk?d-1:d,w=y-x+1,need=m?Math.ceil((t.t.length*13+16)/20):0;its.push({id,t,a:x,y,out:m&&need>w,z:m&&need>w?y+need:y,L:a+x===s,E:a+y===e});st=null}}}});
 its.sort((p,r)=>p.a-r.a||r.z-p.z);const ends=[];its.forEach(i=>{let k=ends.findIndex(e=>e<i.a);if(k<0)k=ends.push(0)-1;ends[k]=i.z;i.k=k});return its}
 const bar=(i,x,y,label,out,rs)=>{const c=PT[i.t.p]||PT['제작'];return`<button type="button" class="b ${i.t.p==='불가'?'n':i.t.k?'k':''} ${out?'o':''}" data-id="${esc(i.id)}" data-a="${x}" data-r="${rs}" style="--c:${c[0]};--f:${c[1]};grid-row:${i.k+1};grid-column:${x+1}/${y+2}"><span>${esc(label)}</span>${rs?`${i.L?'<em class="l"></em>':''}${i.E?'<em class="e"></em>':''}`:''}</button>`};
 function track(list,a,n,m,p){const its=lanes(list,a,n,m,p);let c='';for(let x=0;x<n;x++)c+=`<div class="${cls(a+x)}" data-d="${a+x}"></div>`;
@@ -123,8 +125,8 @@ $('vw').setAttribute('aria-pressed',view==='w');$('vm').setAttribute('aria-press
 bd.className='bd '+view;let h='';
 if(view==='w'){const a=B0,e=a+62;head();
 h=`<div class="r dh"><div class="nm"></div><div class="tk" style="--n:63">${[...Array(63)].map((_,x)=>`<div class="${tc(a+x)} ${a+x===TD?'td':''}"><b>${x%7&&DY(a+x)>1?'':M(a+x)+'/'}${DY(a+x)}</b> ${DN[x%7]} <small>${HOL[I(a+x)]||''}</small></div>`).join('')}</div></div>`;
-ppl.forEach(([n,r],k)=>{if(sel>=0&&k!==sel)return;if(sel<0&&(k===0||k===4))h+=`<div class="gp"><span>${k?'배우':'제작'}</span></div>`;const mine=L.filter(([,t])=>(t.o||[]).includes(k));let cf=0;for(let x=a;x<=e;x++)if(mine.some(([,t])=>t.p==='불가'&&hits(t,x))&&mine.some(([,t])=>t.p!=='불가'&&hits(t,x)&&!(t.x||[]).includes(k+':'+I(x))))cf++;
-h+=`<div class="r"><button type="button" class="nm" data-w="${k}"><b>${esc(n)}</b><span>${esc(r)}</span>${cf?`<i>불가와 겹침 ${cf}일</i>`:''}</button>${track(mine,a,63,0,k)}</div>`})}
+ppl.forEach(([n,r],k)=>{if(sel>=0&&k!==sel)return;if(sel<0&&(k===0||k===4))h+=`<div class="gp"><span>${k?'배우':'제작'}</span></div>`;const mine=L.filter(([,t])=>(t.o||[]).includes(k));let cf=0;for(let x=a;x<=e;x++)if(mine.some(([,t])=>t.p==='불가'&&!full(t)&&hits(t,x))&&mine.some(([,t])=>t.p!=='불가'&&hits(t,x)&&!(t.x||[]).includes(k+':'+I(x))))cf++;
+h+=`<div class="r"><button type="button" class="nm" data-w="${k}"><b>${esc(n)}</b><span>${esc(r)}</span>${cf?`<i>시간 확인 ${cf}일</i>`:''}</button>${track(mine,a,63,0,k)}</div>`})}
 else{$('sb').textContent='휴먼 에러 전체 스케줄 · 9주';$('ti').textContent='12월 13일 – 2월 13일';
 h=`<div class="r dh wh"><div class="nm"></div><div class="tk" style="--n:9">${[0,1,2,3,4,5,6,7,8].map(x=>`<div><b>${M(B0+7*x)}/${DY(B0+7*x)}</b> ${x+1}주차</div>`).join('')}</div></div><div class="r dh"><div class="nm"></div><div class="tk" style="--n:63">${[...Array(63)].map((_,x)=>`<div class="${tc(B0+x)} ${B0+x===TD?'td':''}">${DY(B0+x)}</div>`).join('')}</div></div>`;
 ['대본','무대','조명','연습','홍보','제작','공연'].forEach(p=>h+=`<div class="r"><div class="nm"><b>${p}</b></div>${track(L.filter(([,t])=>t.p===p),B0,63,1,p)}</div>`);
